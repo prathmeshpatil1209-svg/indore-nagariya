@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Indore Nagariya — 3D Open-World Multiplayer Game</title>
+  <meta name="description" content="Explore Rajwada, Chappan Dukan, Sarafa Bazaar & Patalpani in Indore Nagariya — a 3D multiplayer open-world game with Activa racing, Indori meme NPCs & story missions." />
+  <meta name="theme-color" content="#b45309" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b45309'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle' fill='%23fef08a' font-family='Arial Black, sans-serif'%3EI%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Full-Bleed 3D WebGL World -->
+  <canvas id="game-canvas" tabindex="0"></canvas>
+
+  <!-- 3D Projected Comic Speech Bubbles Layer -->
+  <div id="bubbles-layer"></div>
+
+  <!-- Live 3D Title Overlay -->
+  <div id="title-screen" class="title-screen">
+    <div class="title-scrim"></div>
+    <div class="title-content">
+      <div class="title-brand">
+        <span class="brand-kicker">SWACHH • SWAD • SWAG</span>
+        <h1>INDORE NAGARIYA</h1>
+        <p class="brand-sub">Ride through Rajwada, Chappan Dukan &amp; Sarafa Bazaar. Play the 5-chapter Indori story or race friends online!</p>
+      </div>
+
+      <div class="setup-panel">
+        <div class="setup-row">
+          <div class="input-group">
+            <label for="player-name-input">Your Indori Name</label>
+            <input id="player-name-input" type="text" maxlength="18" placeholder="e.g. Bhiya 007" value="Indori Bhiya" />
+          </div>
+          <div class="input-group">
+            <label for="title-room-input">Online Room Code</label>
+            <input id="title-room-input" type="text" maxlength="16" placeholder="INDORE-01" value="INDORE-01" />
+          </div>
+        </div>
+
+        <label class="section-label">Choose Your Character</label>
+        <div id="char-grid" class="char-grid"></div>
+
+        <div class="cta-row">
+          <button id="btn-play-story" class="btn-primary">
+            <span>▶ Story Mode</span>
+            <small>5 Offline Missions</small>
+          </button>
+          <button id="btn-play-mp" class="btn-secondary">
+            <span>🌐 Online Multiplayer</span>
+            <small>Free Roam • Race • Poha Battle</small>
+          </button>
+        </div>
+
+        <div class="title-hints">
+          <span><kbd>WASD</kbd> Move/Ride</span>
+          <span><kbd>E</kbd> Activa/Talk</span>
+          <span><kbd>Shift</kbd> Nitro</span>
+          <span><kbd>H</kbd> Horn</span>
+          <span><kbd>Q</kbd> Meme Shout</span>
+          <span><kbd>M</kbd> Map</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimal In-Game HUD -->
+  <div id="hud" class="hud hidden">
+    <!-- Top Left: Circular Mini-Map + Zone Pill -->
+    <div class="hud-top-left">
+      <div class="minimap-shell">
+        <canvas id="minimap-canvas" width="144" height="144"></canvas>
+        <div id="hud-zone-label" class="zone-pill">Rajwada Palace</div>
+      </div>
+      <div id="mp-status-pill" class="mp-pill hidden">🟢 INDORE-01 • 1 Online</div>
+      <div id="mp-leaderboard" class="leaderboard-box hidden">
+        <div class="lb-head">LIVE LEADERBOARD</div>
+        <div id="mp-leaderboard-rows"></div>
+      </div>
+    </div>
+
+    <!-- Top Right: Cash, XP & Quick Controls -->
+    <div class="hud-top-right">
+      <div class="stats-pill">
+        <span id="hud-cash" class="cash">₹100</span>
+        <span class="divider"></span>
+        <span id="hud-xp" class="xp">0 XP</span>
+      </div>
+      <div class="icon-bar">
+        <button id="btn-tod" class="hud-btn" title="Cycle Time of Day (T)">🌇 Sunset</button>
+        <button id="btn-map" class="hud-btn" title="Indore Map (M)">Map</button>
+        <button id="btn-missions" class="hud-btn" title="Missions & Rooms (Tab)">Modes</button>
+        <button id="btn-voice" class="hud-btn icon-only" title="Toggle NPC Voice TTS">🗣️</button>
+        <button id="btn-sound" class="hud-btn icon-only" title="Mute / Unmute">🔊</button>
+        <button id="btn-controls" class="hud-btn icon-only" title="Controls">?</button>
+      </div>
+    </div>
+
+    <!-- Bottom Left: Active Mission Card + Live Indori Chatter -->
+    <div class="hud-bottom-left">
+      <div class="mission-card">
+        <div class="mc-header">
+          <span id="hud-mission-title">Chapter 1: Subah Ka Poha</span>
+          <span id="hud-mission-badge" class="mc-badge">1/3</span>
+        </div>
+        <p id="hud-mission-obj">Head to Chappan Dukan</p>
+      </div>
+      <div id="chatter-feed" class="chatter-feed"></div>
+    </div>
+
+    <!-- Bottom Right: Speedometer + Key Hints -->
+    <div class="hud-bottom-right">
+      <div id="speedo-wrap" class="speedo-wrap hidden">
+        <div class="speed-num"><span id="speed-val">0</span><small>KM/H</small></div>
+        <div class="nitro-bar"><div id="nitro-fill" class="nitro-fill"></div></div>
+        <span class="nitro-label">NITRO • SHIFT</span>
+      </div>
+      <div class="keycap-strip">
+        <span><kbd>E</kbd> Ride</span>
+        <span><kbd>H</kbd> Horn</span>
+        <span><kbd>Q</kbd> Shout</span>
+        <span><kbd>G</kbd> Memes</span>
+        <span><kbd>V</kbd> Cam</span>
+      </div>
+    </div>
+
+    <!-- Mobile Virtual Touch Controls -->
+    <div id="mobile-controls" class="mobile-controls">
+      <div id="joystick-pad" class="joystick-pad">
+        <div id="joystick-knob" class="joystick-knob"></div>
+      </div>
+      <div class="mob-actions">
+        <button id="mob-ride" class="mob-btn">Ride</button>
+        <button id="mob-boost" class="mob-btn boost">Nitro</button>
+        <button id="mob-horn" class="mob-btn">Horn</button>
+        <button id="mob-shout" class="mob-btn">Shout</button>
+        <button id="mob-jump" class="mob-btn">Jump</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Race Countdown Overlay -->
+  <div id="countdown-overlay" class="countdown-overlay hidden">3</div>
+
+  <!-- Toast Notification -->
+  <div id="toast-box" class="toast-box"></div>
+
+  <!-- Mission Complete Celebration Banner -->
+  <div id="mission-banner" class="mission-banner hidden">
+    <span class="banner-tag">MISSION COMPLETE</span>
+    <h2 id="banner-title">Subah Ka Poha Complete!</h2>
+    <p id="banner-line">"Waah bhai! Garam poha aur ekdum kadak sev!"</p>
+    <div id="banner-reward" class="banner-reward">+₹500 • +150 XP</div>
+    <div class="banner-actions">
+      <button id="banner-next-btn" class="btn-primary">Next Mission</button>
+      <button class="btn-ghost" data-close="mission-banner">Keep Exploring</button>
+    </div>
+  </div>
+
+  <!-- Modal: Missions & Multiplayer Rooms -->
+  <div id="missions-modal" class="game-modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Missions &amp; Multiplayer</h3>
+        <button class="close-btn" data-close="missions-modal">✕</button>
+      </div>
+
+      <div id="mp-panel-section" class="mp-panel">
+        <h4>Online Room Controls</h4>
+        <div class="mp-join-row">
+          <input id="mp-room-input" type="text" maxlength="16" placeholder="INDORE-01" value="INDORE-01" />
+          <button id="btn-mp-join" class="btn-small">Join Room</button>
+        </div>
+        <div class="mp-mode-btns">
+          <button id="btn-mp-freeroam" class="btn-chip">Free Roam</button>
+          <button id="btn-mp-race" class="btn-chip">Start Street Race</button>
+          <button id="btn-mp-poha" class="btn-chip">Poha Delivery Battle</button>
+        </div>
+      </div>
+
+      <h4>Offline Storyline (5 Chapters)</h4>
+      <div id="missions-list" class="missions-list"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Indore Fast-Travel Map -->
+  <div id="map-modal" class="game-modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Indore City Fast Travel</h3>
+        <button class="close-btn" data-close="map-modal">✕</button>
+      </div>
+      <p class="modal-desc">Click any iconic Indore landmark to jump straight there on foot or with your Activa!</p>
+      <div id="fast-travel-grid" class="landmark-grid"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Quick Indori Meme Shout Picker -->
+  <div id="shout-modal" class="game-modal hidden">
+    <div class="modal-card compact">
+      <div class="modal-header">
+        <h3>Shout an Indori Dialogue</h3>
+        <button class="close-btn" data-close="shout-modal">✕</button>
+      </div>
+      <div id="shout-quick-list" class="shout-grid"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Controls Guide -->
+  <div id="controls-modal" class="game-modal hidden">
+    <div class="modal-card compact">
+      <div class="modal-header">
+        <h3>Controls</h3>
+        <button class="close-btn" data-close="controls-modal">✕</button>
+      </div>
+      <div class="controls-table">
+        <div><kbd>W A S D</kbd> / Arrows</div><span>Move or Ride Activa/Bullet</span>
+        <div><kbd>Mouse Drag</kbd></div><span>Rotate 3rd-person camera</span>
+        <div><kbd>E</kbd> / <kbd>F</kbd></div><span>Ride/Dismount Activa or Talk to NPC</span>
+        <div><kbd>Shift</kbd></div><span>Sprint / Activa Nitro Boost</span>
+        <div><kbd>Space</kbd></div><span>Jump (on foot) / Tight Drift (riding)</span>
+        <div><kbd>H</kbd></div><span>Honk Scooter Horn (NPCs react!)</span>
+        <div><kbd>Q</kbd> / <kbd>G</kbd></div><span>Shout Indori Meme / Open Meme Wheel</span>
+        <div><kbd>T</kbd></div><span>Cycle Morning / Sunset / Sarafa Night</span>
+        <div><kbd>V</kbd></div><span>Switch Camera Distance</span>
+        <div><kbd>M</kbd></div><span>City Map &amp; Fast Travel</span>
+        <div><kbd>Tab</kbd></div><span>Story Missions &amp; Online Modes</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/js/game.js"></script>
+</body>
+</html>
